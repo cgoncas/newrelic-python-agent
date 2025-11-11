@@ -21,7 +21,7 @@ from newrelic.api.function_trace import FunctionTrace
 from newrelic.api.time_trace import get_trace_linking_metadata
 from newrelic.api.transaction import current_transaction
 from newrelic.common.object_names import callable_name
-from newrelic.common.object_wrapper import wrap_function_wrapper
+from newrelic.common.object_wrapper import wrap_function_wrapper, async_generator_wrapper
 from newrelic.common.package_version_utils import get_package_version
 from newrelic.common.signature import bind_args
 from newrelic.core.config import global_settings
@@ -54,14 +54,22 @@ async def wrap_from_server_params(wrapped, instance, args, kwargs):
         return await wrapped(*args, **kwargs)
 
 
-def wrap_on_messages_stream(wrapped, instance, args, kwargs):
+async def wrap_on_messages_stream(wrapped, instance, args, kwargs):
+    """
+    Async wrapper for on_messages_stream that properly handles async generators
+    with transaction context propagation.
+    """
     transaction = current_transaction()
     if not transaction:
-        return wrapped(*args, **kwargs)
+        async for item in wrapped(*args, **kwargs):
+            yield item
+        return
 
     settings = transaction.settings or global_settings()
     if not settings.ai_monitoring.enabled:
-        return wrapped(*args, **kwargs)
+        async for item in wrapped(*args, **kwargs):
+            yield item
+        return
 
     # Framework metric also used for entity tagging in the UI
     transaction.add_ml_model_info("Autogen", AUTOGEN_VERSION)
@@ -80,7 +88,8 @@ def wrap_on_messages_stream(wrapped, instance, args, kwargs):
     ft._add_agent_attribute("subcomponent", json.dumps(agentic_subcomponent_data))
 
     try:
-        return_val = wrapped(*args, **kwargs)
+        async for item in wrapped(*args, **kwargs):
+            yield item
     except Exception:
         ft.notice_error(attributes={"agent_id": agent_id})
         ft.__exit__(*sys.exc_info())
@@ -88,13 +97,10 @@ def wrap_on_messages_stream(wrapped, instance, args, kwargs):
         agent_event_dict.update({"duration": ft.duration * 1000, "error": True})
         transaction.record_custom_event("LlmAgent", agent_event_dict)
         raise
-
-    ft.__exit__(None, None, None)
-    agent_event_dict.update({"duration": ft.duration * 1000})
-
-    transaction.record_custom_event("LlmAgent", agent_event_dict)
-
-    return return_val
+    finally:
+        ft.__exit__(None, None, None)
+        agent_event_dict.update({"duration": ft.duration * 1000})
+        transaction.record_custom_event("LlmAgent", agent_event_dict)
 
 
 def _get_llm_metadata(transaction):

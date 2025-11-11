@@ -28,6 +28,7 @@ from testing_support.ml_testing_utils import (
 from testing_support.validators.validate_custom_event import validate_custom_event_count
 from testing_support.validators.validate_custom_events import validate_custom_events
 from testing_support.validators.validate_error_trace_attributes import validate_error_trace_attributes
+from testing_support.validators.validate_span_events import validate_span_events
 from testing_support.validators.validate_transaction_error_event_count import validate_transaction_error_event_count
 from testing_support.validators.validate_transaction_metrics import validate_transaction_metrics
 
@@ -213,6 +214,10 @@ def compute_sum(a: int, b: int) -> int:
     background_task=True,
 )
 @validate_attributes("agent", ["llm"])
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "pirate_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "add_exclamation"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "robot_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "compute_sum"}'})
 @background_task()
 def test_run_stream_round_robin_group(loop, set_trace_info, multi_tool_model_client):
     set_trace_info()
@@ -287,6 +292,10 @@ def test_run_stream_round_robin_group(loop, set_trace_info, multi_tool_model_cli
     background_task=True,
 )
 @validate_attributes("agent", ["llm"])
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "pirate_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "add_exclamation"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "robot_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "compute_sum"}'})
 @background_task()
 def test_run_round_robin_group(loop, set_trace_info, multi_tool_model_client):
     set_trace_info()
@@ -358,6 +367,10 @@ def test_run_round_robin_group(loop, set_trace_info, multi_tool_model_client):
     background_task=True,
 )
 @validate_attributes("agent", ["llm"])
+@validate_span_events(count=1, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "pirate_agent"}'})
+@validate_span_events(count=1, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "add_exclamation"}'})
+@validate_span_events(count=1, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "robot_agent"}'})
+@validate_span_events(count=1, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "compute_sum"}'})
 @background_task()
 def test_run_round_robin_group_no_content(loop, set_trace_info, multi_tool_model_client):
     set_trace_info()
@@ -456,6 +469,10 @@ def test_run_round_robin_group_disabled_ai_events(loop, set_trace_info, multi_to
     background_task=True,
 )
 @validate_attributes("agent", ["llm"])
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "pirate_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "add_exclamation"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_AGENT", "name": "robot_agent"}'})
+@validate_span_events(count=2, exact_agents={"subcomponent": '{"type": "APM-AI_TOOL", "name": "compute_sum"}'})
 @background_task()
 def test_run_round_robin_group_error(loop, set_trace_info, multi_tool_model_client_error):
     set_trace_info()
